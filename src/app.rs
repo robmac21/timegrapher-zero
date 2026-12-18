@@ -30,6 +30,10 @@ const STEADY_TICKS: f64 = 0.5;
 const STEADY_STACKED: f64 = 1.0;
 const SETTLE_TICKS_S: f64 = 12.0;
 const SETTLE_STACKED_S: f64 = 20.0;
+/// No running watch has a beat error anywhere near this, ms: a reading
+/// over it means the tock was lost, so it is shown as "--" and never
+/// settled on.
+const BE_MAX_MS: f64 = 10.0;
 const STACKED_SPAN_S: f64 = 60.0;
 
 const NO_MIC: &str = "No microphone. Check Settings > Apps > Timegrapher, then press R.";
@@ -116,6 +120,9 @@ impl App {
     /// stacked reading covers enough sound to mean something.
     fn steady(&self, now: f64) -> bool {
         let Some(r) = self.reading else { return false };
+        if r.beat_error > BE_MAX_MS {
+            return false;
+        }
         let Some(&(t0, _)) = self.history.front() else { return false };
         let (band, hold) = if r.stacked {
             let span = STACKED_SPAN_S.min(WINDOWS[self.window_i] as f64) - 5.0;
@@ -494,7 +501,11 @@ impl Page for App {
         // which stays after the watch is lifted.
         let shown = if self.settled { self.reading } else { self.held.or(self.reading) };
         let (rate, be, bph) = match shown {
-            Some(r) => (format!("{:+.1}", r.rate), format!("{:.1} ms", r.beat_error), r.bph.to_string()),
+            Some(r) => (
+                format!("{:+.1}", r.rate),
+                if r.beat_error > BE_MAX_MS { "--".into() } else { format!("{:.1} ms", r.beat_error) },
+                r.bph.to_string(),
+            ),
             None => ("--".into(), "--".into(), "--".into()),
         };
         // A beat rate set by hand (B) is easy to miss, and wrong for any
@@ -570,12 +581,23 @@ impl App {
         c.hline(r.x + 2, r.x + r.w - 2, mid, mix(t.c.surface, t.c.border, 160));
 
         let scale = SCALES[self.scale_i];
-        let label = format!("{} {} ms", if small.drawable("±") { "±" } else { "+/-" }, scale);
-        small.draw(c, r.x + 4, r.y + small.cap() + 3, &label, t.c.muted);
         let span = WINDOWS[self.window_i] as f64;
-        let sl = format!("{span:.0} s");
-        small.draw(c, r.x + r.w - 4 - small.measure(&sl), r.y + r.h - 4, &sl, t.c.muted);
+        self.draw_dots(c, r, mid, scale, span, &t);
 
+        // Labels last, each on a patch of the plot's own colour, so dots
+        // never run through them.
+        let label = format!("{} {} ms", if small.drawable("±") { "±" } else { "+/-" }, scale);
+        let sl = format!("{span:.0} s");
+        for (x, base, text) in [
+            (r.x + 4, r.y + small.cap() + 3, label.as_str()),
+            (r.x + r.w - 4 - small.measure(&sl), r.y + r.h - 4, sl.as_str()),
+        ] {
+            c.fill(Rect::new(x - 2, base - small.cap() - 2, small.measure(text) + 4, small.cap() + 4), t.c.surface);
+            small.draw(c, x, base, text, t.c.muted);
+        }
+    }
+
+    fn draw_dots(&self, c: &mut gh0st_app::gfx::Canvas, r: Rect, mid: i32, scale: f64, span: f64, t: &gh0st_app::gfx::Theme) {
         let pts = &self.trace;
         let Some(&(now, _, _)) = pts.last() else { return };
         // Centre on the newest even beat, so the line ends mid-screen.

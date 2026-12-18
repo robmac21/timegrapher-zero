@@ -1,6 +1,6 @@
 {
   "package_name": "timegrapher-zero",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "app_name": "Timegrapher",
   "bin_name": "timegrapher-zero",
   "description": "A timegrapher for mechanical watches on the CardputerZero",

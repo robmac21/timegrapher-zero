@@ -1,6 +1,6 @@
 [package]
 name = "timegrapher-zero"
-version = "0.1.8"
+version = "0.1.9"
 edition = "2024"
 rust-version = "1.98"
 authors = ["robmac21 <robmac21@users.noreply.github.com>"]
