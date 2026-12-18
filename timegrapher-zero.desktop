@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Timegrapher
+Comment=How fast or slow a mechanical watch runs
+Exec=/usr/bin/timegrapher-zero
+Icon=/usr/share/APPLaunch/share/images/timegrapher-zero.png
+Terminal=false
+X-Gh0st-SDK=1
+X-Gh0st-Permissions=mic
