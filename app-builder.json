@@ -11,7 +11,8 @@
       "Lifestyle"
     ],
     "screenshots": [
-      "screenshots/main.png"
+      "screenshots/main.png",
+      "screenshots/tag.png"
     ],
     "icon": "packaging/icon.png",
     "license": "MIT",
